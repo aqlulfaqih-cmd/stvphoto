@@ -33,7 +33,8 @@ app.post(
     { name: "original_0", maxCount: 1 },
     { name: "original_1", maxCount: 1 },
     { name: "original_2", maxCount: 1 },
-    { name: "original_3", maxCount: 1 }
+    { name: "original_3", maxCount: 1 },
+    { name: "animated", maxCount: 1 }
   ]),
   (req, res) => {
     const sessionId = (req.body.session_id || "").trim();
@@ -56,13 +57,18 @@ app.get("/session/:sessionId", (req, res) => {
     return res.status(404).send("<h2>Sesi foto tidak ditemukan.</h2>");
   }
 
-  const files = fs.readdirSync(sessionDir).filter((f) => /\.(jpg|jpeg|png)$/i.test(f));
+  const files = fs.readdirSync(sessionDir).filter((f) => /\.(jpg|jpeg|png|mp4|gif|mov|webm)$/i.test(f));
   const cards = files
     .map((file) => {
       const fileUrl = `/files/${encodeURIComponent(safeSession)}/${encodeURIComponent(file)}`;
+      const isVideo = /\.(mp4|mov|webm)$/i.test(file);
+      const mediaTag = isVideo
+        ? `<video src="${fileUrl}" controls autoplay loop muted playsinline style="width:100%;border-radius:8px;display:block;margin-bottom:10px;"></video>`
+        : `<img src="${fileUrl}" style="width:100%;border-radius:8px;display:block;margin-bottom:10px;" />`;
+
       return `
         <div style="background:#1e293b;padding:12px;border-radius:10px;margin-bottom:14px;">
-          <img src="${fileUrl}" style="width:100%;border-radius:8px;display:block;margin-bottom:10px;" />
+          ${mediaTag}
           <a href="${fileUrl}" download="${file}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:8px 14px;border-radius:6px;font-weight:bold;">
             Unduh (${file})
           </a>
@@ -77,11 +83,11 @@ app.get("/session/:sessionId", (req, res) => {
     <head>
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>Foto Sesi ${safeSession}</title>
+      <title>Foto & Animasi Sesi ${safeSession}</title>
     </head>
     <body style="font-family:sans-serif;background:#0f172a;color:#fff;max-width:520px;margin:0 auto;padding:16px;">
-      <h2 style="margin-bottom:14px;">Galeri Foto — ${safeSession}</h2>
-      ${cards || "<p>Belum ada file foto pada sesi ini.</p>"}
+      <h2 style="margin-bottom:14px;">Galeri Sesi — ${safeSession}</h2>
+      ${cards || "<p>Belum ada file pada sesi ini.</p>"}
     </body>
     </html>
   `);
